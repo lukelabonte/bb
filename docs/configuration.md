@@ -292,6 +292,7 @@ for the command surface.
 | ---------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `showDiagnosticEvents`                                                                         | `false` in all builds               | Settings → General → Privacy & diagnostics → Show diagnostic events. Shows provider environment resolution and raw provider events bb does not yet understand in the timeline. Warnings, errors, and model fallback stay visible. Hidden diagnostics do not count toward timeline event or byte limits.                                                                                                                                                                                                                                        |
 | `steerActiveThreadOnEnter`                                                                     | `true`                              | Settings → General → Default thread followup behavior, when no typeahead suggestion is active. `true` ("Steer"): Enter sends to the agent during its current run and Mod+Enter queues the message until the agent stops; `false` ("Queue") swaps them. Installs with saved settings or work from before the setting were migrated once to `false`.                                                                                                                                                                                             |
+| `enterInsertsNewline`                                                                          | `false`                             | Settings → Keyboard. When on, Enter and Shift+Enter insert a newline in native composers. The surface's primary submit shortcut still submits, and its shifted variant runs the alternate submit action when assigned. Set with `bb settings general enterInsertsNewline <true                                                                                                                                                                                                                                                                 | false>`or SDK`system.updateGeneralSettings`; older clients that omit it preserve the saved value. |
 | `confirmThreadArchive`                                                                         | `true`                              | Settings → General → Thread archive confirmation. `false` archives a thread and its children in the app without a confirmation popup; the toast still offers Undo. CLI and SDK archives never prompt.                                                                                                                                                                                                                                                                                                                                          |
 | `confirmDesktopQuit`                                                                           | `true`                              | Settings → General → Ask before quitting. `false` quits the desktop app without asking; see [Desktop quit confirmation](#desktop-quit-confirmation).                                                                                                                                                                                                                                                                                                                                                                                           |
 | `keepHistoryAfterContextClear`                                                                 | `false`                             | Settings → General → Show messages from before a context clear. When `false`, a thread's timeline, conversation outline, and message lookup start at its latest `Context cleared` boundary; `true` keeps earlier messages, which load on scroll and appear in the outline and `bb thread log --message`. Clearing always starts a fresh provider conversation and resets the context meter.                                                                                                                                                    |
@@ -333,7 +334,14 @@ the Codex provider plugin; Claude Code's options are under
 stay visible. Outside an open typeahead menu, Shift+Enter inserts a newline. On
 coarse-pointer touch devices, the software-keyboard Return inserts a newline
 and the submit button sends; iPadOS WebKit keeps the Enter and Command+Enter
-shortcuts for a connected Magic Keyboard.
+shortcuts for a connected Magic Keyboard. The Settings → Keyboard preference
+`enterInsertsNewline` (off by default) makes Enter and Shift+Enter insert a
+newline in native composers. Command+Enter (Ctrl+Enter on Windows and Linux)
+still runs the primary submit action; its shifted variant runs the alternate
+submit action when assigned. Composer menus and typeahead take precedence. When
+an alternate action is assigned, its shifted chord takes precedence over app
+commands bound to that chord. Without an alternate action, the shifted chord
+never falls back to primary submission. Plugin-owned editors are unchanged.
 
 **Completed turn display.** The "Collapse finished turns" switches in Settings
 → Providers store `providerCompletedTurnDisplay`, a map of provider id to
@@ -714,7 +722,10 @@ commands on different pages never conflict with each other.
 
 Cycle shortcuts act only from the active composer or an open picker; other
 editable controls keep their Option-composed input. Reasoning cycles through
-the current model's supported efforts from low to high.
+the current model's supported efforts from low to high. When
+`enterInsertsNewline` is on and an alternate submit action is assigned, its
+shifted chord takes precedence over matching app shortcuts in a focused native
+composer.
 
 ## Client SSH Targets
 

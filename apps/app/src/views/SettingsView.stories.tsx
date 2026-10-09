@@ -37,6 +37,7 @@ import {
 } from "../../.ladle/settings-story-fixtures";
 import type { ThemePreference } from "@/hooks/useTheme";
 import type { AudioInputDeviceOption } from "@/hooks/useAudioInputDevices";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useAudioInputDevicePreferenceValue } from "@/lib/audio-input-device-preference";
 import {
   SETTINGS_MACHINE_ROUTE_PATH,
@@ -201,6 +202,7 @@ function GeneralSettingsStory({
   const [resumeThreadsAfterRestart, setResumeThreadsAfterRestart] =
     useState(false);
   const [terminalCopyOnSelect, setTerminalCopyOnSelect] = useState(true);
+  const { data: systemConfig } = useSystemConfig();
 
   return (
     <>
@@ -212,6 +214,10 @@ function GeneralSettingsStory({
         onConfirmDesktopQuitChange={state.setConfirmDesktopQuit}
         confirmThreadArchive={state.confirmThreadArchive}
         onConfirmThreadArchiveChange={state.setConfirmThreadArchive}
+        enterInsertsNewline={
+          systemConfig?.generalSettings.enterInsertsNewline ??
+          defaultAppSettings.enterInsertsNewline
+        }
         keepHistoryAfterContextClear={state.keepHistoryAfterContextClear}
         onKeepHistoryAfterContextClearChange={
           state.setKeepHistoryAfterContextClear

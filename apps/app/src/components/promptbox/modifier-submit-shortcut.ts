@@ -14,10 +14,21 @@ const MODIFIER_SUBMIT_SHORTCUT: AppShortcut = {
   shift: false,
 };
 
-export function modifierSubmitShortcutLabel(): string {
-  return formatAppShortcut(MODIFIER_SUBMIT_SHORTCUT, browserPlatform());
+const SHIFT_MODIFIER_SUBMIT_SHORTCUT: AppShortcut = {
+  ...MODIFIER_SUBMIT_SHORTCUT,
+  shift: true,
+};
+
+export function modifierSubmitShortcutLabel(shift = false): string {
+  return formatAppShortcut(
+    shift ? SHIFT_MODIFIER_SUBMIT_SHORTCUT : MODIFIER_SUBMIT_SHORTCUT,
+    browserPlatform(),
+  );
 }
 
-export function modifierSubmitShortcutAria(): string {
-  return formatAppShortcutAria(MODIFIER_SUBMIT_SHORTCUT, browserPlatform());
+export function modifierSubmitShortcutAria(shift = false): string {
+  return formatAppShortcutAria(
+    shift ? SHIFT_MODIFIER_SUBMIT_SHORTCUT : MODIFIER_SUBMIT_SHORTCUT,
+    browserPlatform(),
+  );
 }

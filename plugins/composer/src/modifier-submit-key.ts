@@ -11,11 +11,12 @@ export function isModifierSubmitKeyEvent(
     | "isComposing"
     | "keyCode"
   >,
+  shift = false,
 ): boolean {
   return (
     isNonImeKey(event, "Enter") &&
     (event.metaKey || event.ctrlKey) &&
     !event.altKey &&
-    !event.shiftKey
+    event.shiftKey === shift
   );
 }

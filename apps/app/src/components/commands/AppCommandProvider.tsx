@@ -1,4 +1,4 @@
-import { isImeComposing } from "@bb/shared-ui/lib/ime-keyboard";
+import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import {
   createContext,
   useCallback,
@@ -443,6 +443,19 @@ export function AppCommandProvider({ children }: { children: ReactNode }) {
       handleKeyboardEvent(event);
     };
     const handlePaneNavigation = (event: KeyboardEvent) => {
+      if (
+        isNonImeKey(event, "Enter") &&
+        event.shiftKey &&
+        !event.altKey &&
+        (isMacKeyboardPlatform(browserPlatform())
+          ? event.metaKey && !event.ctrlKey
+          : event.ctrlKey && !event.metaKey) &&
+        event.target instanceof HTMLElement &&
+        event.target.closest("[data-promptbox-editor-content] .ProseMirror") !==
+          null
+      ) {
+        return;
+      }
       if (
         getShortcutCommand(event, [
           "panel.previousTab",

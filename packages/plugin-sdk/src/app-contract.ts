@@ -3342,12 +3342,13 @@ export interface ExperimentalComposerSubmission {
   /** The thread's agent is running or stopping; `useComposer().isRunning` reads this. */
   isRunning?: boolean;
   onStop?: () => void;
-  /** What Enter (and the send button) does. */
+  /** The primary action used by the send button and its configured shortcut. */
   enter: ExperimentalComposerAction;
-  /** What modifier+Enter does, or null where the surface has one action. */
+  /** The alternate action and shortcut, or null when the surface has one action. */
   modifier: ExperimentalComposerAction | null;
   /** Offer `modifier` in the send button's menu too, not only on its shortcut. */
   showModifierInMenu: boolean;
+  enterInsertsNewline: boolean;
 }
 
 /** The characters that open the slash-command and skill menus. */

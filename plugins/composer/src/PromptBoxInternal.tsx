@@ -272,6 +272,7 @@ function suppressTouchCompatibilityClick(ownerDocument: Document) {
 }
 
 interface PromptSubmitButtonProps {
+  ariaKeyshortcuts: string | undefined;
   canSubmit: boolean;
   className: string;
   disabledReason: string | undefined;
@@ -286,6 +287,7 @@ interface PromptSubmitButtonProps {
 }
 
 function PromptSubmitButton({
+  ariaKeyshortcuts,
   canSubmit,
   className,
   disabledReason,
@@ -309,6 +311,7 @@ function PromptSubmitButton({
       size={isCompact ? "icon" : "sm"}
       variant="default"
       aria-label={title}
+      aria-keyshortcuts={ariaKeyshortcuts}
       aria-busy={isBusy}
       disabled={!canSubmit}
       onPointerDown={(event) => {
@@ -1052,15 +1055,18 @@ export function PromptBoxInternal({
     disabledReason: submitDisabledReason,
     label: submitLabel,
     icon: submitIcon,
-    title: submitTitle = "Submit (Enter)",
+    title: submitTitle,
     isRunning = false,
     onStop,
     enter: primarySubmitAction,
     modifier: modifierSubmitAction,
     showModifierInMenu,
+    enterInsertsNewline,
   } = submission;
   const onSubmit = primarySubmitAction.run;
   const onModifierSubmit = modifierSubmitAction?.run;
+  const resolvedSubmitTitle =
+    submitTitle ?? `Submit (${primarySubmitAction.shortcut.label})`;
   const {
     items: attachments = [],
     pendingUploads,
@@ -1075,7 +1081,8 @@ export function PromptBoxInternal({
   const blurOnPointerSubmit =
     surface === "thread" && isCompactViewport && isPointerCoarse;
   const isIPadOSWebKitDevice = useMemo(isIPadOSWebKit, []);
-  const editorEnterKeyHint = isPointerCoarse ? "enter" : "send";
+  const editorEnterKeyHint =
+    isPointerCoarse || enterInsertsNewline ? "enter" : "send";
   const formRef = useRef<HTMLFormElement>(null);
   const typeaheadMenuRef = useRef<HTMLDivElement>(null);
   const blurAfterPointerSubmitRef = useRef(false);
@@ -1728,6 +1735,11 @@ export function PromptBoxInternal({
     // oxlint-disable-next-line react/exhaustive-deps -- value/mentionRanges are read once per editor instance on purpose (see above).
   }, []);
 
+  const editorKeyShortcuts = enterInsertsNewline
+    ? modifierSubmitAction
+      ? `${primarySubmitAction.shortcut.ariaKeyshortcuts} ${modifierSubmitAction.shortcut.ariaKeyshortcuts}`
+      : primarySubmitAction.shortcut.ariaKeyshortcuts
+    : modifierSubmitAction?.shortcut.ariaKeyshortcuts;
   const editor = useEditor(
     {
       extensions: editorExtensions,
@@ -1737,11 +1749,8 @@ export function PromptBoxInternal({
         attributes: {
           "aria-label": effectivePlaceholder,
           "data-placeholder": effectivePlaceholder,
-          ...(modifierSubmitAction
-            ? {
-                "aria-keyshortcuts":
-                  modifierSubmitAction.shortcut.ariaKeyshortcuts,
-              }
+          ...(editorKeyShortcuts
+            ? { "aria-keyshortcuts": editorKeyShortcuts }
             : {}),
           autocomplete: "off",
           class: cn(
@@ -1795,12 +1804,13 @@ export function PromptBoxInternal({
               (event.metaKey || event.ctrlKey) &&
               event.shiftKey &&
               matchesShortcutKey(event, "v");
+            if (_view.composing || isImeComposing(event)) {
+              return handleEditorKeyDownRef.current(event);
+            }
             if (
               !_view.editable ||
               !isIPadOSWebKitDevice ||
-              !isIPadHardwareEnterCandidate(event) ||
-              _view.composing ||
-              isImeComposing(event)
+              !isIPadHardwareEnterCandidate(event)
             ) {
               return false;
             }
@@ -1811,7 +1821,7 @@ export function PromptBoxInternal({
             ) {
               compositionEndedAtRef.current = Number.NEGATIVE_INFINITY;
               postCompositionKeyDownEvents.add(event);
-              return false;
+              return handleEditorKeyDownRef.current(event);
             }
 
             return handleEditorKeyDownRef.current(event, true);
@@ -2942,7 +2952,7 @@ export function PromptBoxInternal({
     ? attachmentUploadTitle
     : !canSubmit && submitDisabledReason
       ? submitDisabledReason
-      : submitTitle;
+      : resolvedSubmitTitle;
 
   const dispatchSubmit = useCallback(() => {
     if (editorRef.current) cancelPromptThreadLinkPaste(editorRef.current);
@@ -3001,6 +3011,16 @@ export function PromptBoxInternal({
     },
     [isPointerCoarse],
   );
+
+  useEffect(() => {
+    const editorElement = editor?.view.dom;
+    if (!editorElement) return;
+    if (editorKeyShortcuts) {
+      editorElement.setAttribute("aria-keyshortcuts", editorKeyShortcuts);
+    } else {
+      editorElement.removeAttribute("aria-keyshortcuts");
+    }
+  }, [editor, editorKeyShortcuts]);
 
   const [pendingCommandSubmit, setPendingCommandSubmit] = useState(false);
   useEffect(() => {
@@ -3083,10 +3103,26 @@ export function PromptBoxInternal({
 
   const handleEditorKeyDown = useCallback(
     (event: KeyboardEvent, isOriginalIPadHardwareEnter = false): boolean => {
-      if (isImeComposing(event) || postCompositionKeyDownEvents.has(event)) {
+      const composerOwnsAlternateSubmitShortcut =
+        enterInsertsNewline &&
+        Boolean(onModifierSubmit) &&
+        isModifierSubmitKeyEvent(event, true) &&
+        (primarySubmitAction.shortcut.ariaKeyshortcuts.startsWith("Meta+")
+          ? event.metaKey && !event.ctrlKey
+          : event.ctrlKey && !event.metaKey);
+      if (
+        editorRef.current?.view.composing ||
+        isImeComposing(event) ||
+        postCompositionKeyDownEvents.has(event)
+      ) {
+        if (composerOwnsAlternateSubmitShortcut) event.stopPropagation();
         return false;
       }
-      if (dispatchAppCommandKey(event) || handleComposerMenuKeyDown(event)) {
+      if (
+        (!composerOwnsAlternateSubmitShortcut &&
+          dispatchAppCommandKey(event)) ||
+        handleComposerMenuKeyDown(event)
+      ) {
         return true;
       }
       const canSubmitWithEnterKey =
@@ -3221,7 +3257,27 @@ export function PromptBoxInternal({
         }
       }
 
-      if (isModifierSubmitKeyEvent(event) && onModifierSubmit) {
+      if (
+        enterInsertsNewline &&
+        isModifierSubmitKeyEvent(event, event.shiftKey)
+      ) {
+        const isPlatformSubmitModifier =
+          primarySubmitAction.shortcut.ariaKeyshortcuts.startsWith("Meta+")
+            ? event.metaKey && !event.ctrlKey
+            : event.ctrlKey && !event.metaKey;
+        if (!isPlatformSubmitModifier) return false;
+        if (event.shiftKey && !onModifierSubmit) return false;
+        event.preventDefault();
+        if (event.shiftKey) submitModifierPrompt();
+        else submitPrompt();
+        return true;
+      }
+
+      if (
+        !enterInsertsNewline &&
+        isModifierSubmitKeyEvent(event) &&
+        onModifierSubmit
+      ) {
         event.preventDefault();
         submitModifierPrompt();
         return true;
@@ -3248,7 +3304,7 @@ export function PromptBoxInternal({
         !event.metaKey &&
         !event.altKey &&
         !event.ctrlKey &&
-        (event.shiftKey || !canSubmitWithEnterKey);
+        (enterInsertsNewline || event.shiftKey || !canSubmitWithEnterKey);
       if (
         isPromptNewlineKey &&
         currentEditor &&
@@ -3258,6 +3314,7 @@ export function PromptBoxInternal({
         return true;
       }
 
+      if (enterInsertsNewline) return false;
       if (!canSubmitWithEnterKey) return false;
       const isSubmitKey = isNonImeKey(event, "Enter") && !event.shiftKey;
 
@@ -3273,12 +3330,14 @@ export function PromptBoxInternal({
       applyTrigger,
       chooseSuggestion,
       dispatchAppCommandKey,
+      enterInsertsNewline,
       handleComposerMenuKeyDown,
       history,
       isPointerCoarse,
       onEscape,
       onModifierSubmit,
       postCompositionKeyDownEvents,
+      primarySubmitAction.shortcut.ariaKeyshortcuts,
       resetHistorySession,
       selectedIndex,
       showTypeaheadMenu,
@@ -3656,6 +3715,12 @@ export function PromptBoxInternal({
                       <ComposerSendMenu
                         isPointerCoarse={isPointerCoarse}
                         modifierKind={modifierSubmitAction?.kind ?? null}
+                        modifierShortcutLabel={
+                          modifierSubmitAction?.shortcut.label
+                        }
+                        modifierShortcutAria={
+                          modifierSubmitAction?.shortcut.ariaKeyshortcuts
+                        }
                         hasInput={hasSubmittableInput}
                         canSubmit={canSubmit}
                         onSubmit={
@@ -3665,6 +3730,9 @@ export function PromptBoxInternal({
                         }
                       >
                         <PromptSubmitButton
+                          ariaKeyshortcuts={
+                            primarySubmitAction.shortcut.ariaKeyshortcuts
+                          }
                           canSubmit={canSubmit}
                           icon={submitIcon}
                           label={submitLabel}

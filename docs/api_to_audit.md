@@ -155,8 +155,10 @@ Docs: `frontend-hooks-and-ui.md`.
 
 Before stabilization, verify multiple composers, selection retention, plugin
 reload and crash recovery, scope suppression, and compact Safari
-keyboard/drawer behavior. Verify multiple popups in one customization and
-popup-id uniqueness across customizations.
+keyboard/drawer behavior. Verify both `enterInsertsNewline` modes across every
+first-party composer surface, including replacement renderers' handling of the
+provided preference and shortcut presentations. Verify multiple popups in one
+customization and popup-id uniqueness across customizations.
 
 ## `app.slots.experimental_composer`, `experimental_useComposerRenderer`, `experimental_ComposerRoot`, `experimental_useComposerContributions`, the composer search hooks, the prompt mention pill functions and the composer host components (`@get-bb/plugin-sdk/app`)
 
@@ -186,15 +188,20 @@ composer chooses where they go) and host services (`threadLinks`,
 `clipboard`, `attachmentSrc`, app key dispatch, toasts). The composer's
 scope and draft key come from `useComposer().scope` and `.key`, which inside
 the box are bound to the box's host.
-`input.submission.enter` and `.modifier` are the box's two actions, worked
-out by the host from the surface and the user's "Enter steers" setting: each
-says what it does now (`send`, `queue` or `steer`), whether it needs a
-draft, and its shortcut, and `run()` runs it. The box only gates and draws
-them; which key queues and which steers, and that an empty steer sends the
-next queued message, stay with the host. `input.resolveMentionLink` says what clicking a
-pill does, opening attachment mentions and tiles in bb's viewer; core's
-timeline, the thread view's attachment opener and the composer share that
-opener. `input.maxHeight` caps the box where the host has limited room (the
+`input.submission.enterInsertsNewline` reports the server-backed preference.
+`input.submission.enter` and `.modifier` are the box's two resolved actions:
+each says what it does (`send`, `queue` or `steer`), whether it needs a draft,
+and its shortcut presentation; `run()` runs it. For native composers, the
+preference defaults off and preserves existing behavior. When on, Enter and
+Shift+Enter insert newlines, Mod+Enter runs the primary submit action, and
+Mod+Shift+Enter runs the alternate action when assigned. Replacement renderers
+receive the preference boolean and resolved action shortcuts, then choose how
+their editor handles those keys; the host does not intercept their editor DOM.
+The host still owns each action's meaning and execution, including which action
+queues or steers and that an empty steer sends the next queued message.
+`input.resolveMentionLink` says what clicking a pill does, opening attachment
+mentions and tiles in bb's viewer; core's timeline, the thread view's
+attachment opener and the composer share that opener. `input.maxHeight` caps the box where the host has limited room (the
 compact New thread home), so the host no longer measures the composer's DOM. `experimental_ComposerRoot` takes the composer's
 root element and its editor and does the wiring core used to ask each
 composer for: it publishes the editor to `useComposer()`, routes bb's and

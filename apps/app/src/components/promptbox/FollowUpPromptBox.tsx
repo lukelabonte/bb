@@ -28,6 +28,7 @@ import type { ComposerView, PluginComposerScope } from "@get-bb/plugin-sdk";
 import type { ComposerSubmitExtras } from "@get-bb/plugin-sdk/internal/composer-handle";
 import type { ComposerTextEffectSource } from "@/lib/composer-text-effects";
 import { modifierSubmitShortcutLabel } from "./modifier-submit-shortcut";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { isKeyboardFocusTarget } from "@/components/layout/useMobileVisualViewportHeight";
 import { ComposerBannersSlot } from "@/components/plugin/PluginComposerBanners";
 import {
@@ -290,6 +291,11 @@ function FollowUpPromptBoxWithComposer({
     promptBoxRef.current?.focusEnd();
     return promptBoxRef.current !== null;
   }, []);
+  const enterInsertsNewline =
+    useSystemConfig().data?.generalSettings?.enterInsertsNewline ?? false;
+  const primarySubmitShortcut = enterInsertsNewline
+    ? modifierSubmitShortcutLabel()
+    : "Enter";
   const steerOnPrimarySubmit =
     submitMode.kind === "queue" && composer.steerActiveThreadOnEnter;
   const onModifierSubmit = composer.canModifierSubmit
@@ -619,7 +625,9 @@ function FollowUpPromptBoxWithComposer({
     (composer.threadRuntimeDisplayStatus === "provisioning" ||
       composer.threadRuntimeDisplayStatus === "starting");
   const modifierSubmitHint = (action: "queue" | "steer"): string =>
-    onModifierSubmit ? `, ${modifierSubmitShortcutLabel()} to ${action}` : "";
+    onModifierSubmit
+      ? `, ${modifierSubmitShortcutLabel(enterInsertsNewline)} to ${action}`
+      : "";
   const executionControlsDisabled =
     (executionReadOnly ?? false) || hasPendingInteraction;
   const executionControls = useMemo(
@@ -754,22 +762,22 @@ function FollowUpPromptBoxWithComposer({
           title: composer.isFollowUpSubmitting
             ? "Submitting..."
             : canSubmit && compactBeforeSend?.compactFirst
-              ? `Compact ${formatCompactTokenCount(compactBeforeSend.tokens)} tokens, then send (Enter)`
+              ? `Compact ${formatCompactTokenCount(compactBeforeSend.tokens)} tokens, then send (${primarySubmitShortcut})`
               : canSubmit && composer.submitTitle !== undefined
                 ? composer.submitTitle
                 : isStopping
-                  ? "Queue for after the stop (Enter)"
+                  ? `Queue for after the stop (${primarySubmitShortcut})`
                   : canQueueFollowUp
                     ? steerOnPrimarySubmit
                       ? isSteeringWhenReady
-                        ? `Steer when ready (Enter)${modifierSubmitHint("queue")}`
-                        : `Steer current run (Enter)${modifierSubmitHint("queue")}`
-                      : `Queue follow-up (Enter)${modifierSubmitHint("steer")}`
+                        ? `Steer when ready (${primarySubmitShortcut})${modifierSubmitHint("queue")}`
+                        : `Steer current run (${primarySubmitShortcut})${modifierSubmitHint("queue")}`
+                      : `Queue follow-up (${primarySubmitShortcut})${modifierSubmitHint("steer")}`
                     : isLoadingExecutionOptions
                       ? "Loading models..."
                       : isUnavailable
                         ? "Unavailable"
-                        : "Submit (Enter)",
+                        : `Submit (${primarySubmitShortcut})`,
           isRunning: canStopRuntime || isStopping,
         }}
         typeahead={typeahead}

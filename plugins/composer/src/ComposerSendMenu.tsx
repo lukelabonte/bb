@@ -26,6 +26,8 @@ export function ComposerSendMenu({
   children,
   isPointerCoarse,
   modifierKind,
+  modifierShortcutLabel,
+  modifierShortcutAria,
   hasInput,
   canSubmit,
   onSubmit,
@@ -33,6 +35,8 @@ export function ComposerSendMenu({
   children: ReactNode;
   isPointerCoarse: boolean;
   modifierKind: ExperimentalComposerAction["kind"] | null;
+  modifierShortcutLabel?: string;
+  modifierShortcutAria?: string;
   hasInput: boolean;
   canSubmit: boolean;
   onSubmit: (() => void) | undefined;
@@ -54,12 +58,17 @@ export function ComposerSendMenu({
   const items = canSubmit ? (
     <>
       {onSubmit ? (
-        <DropdownMenuItem disabled={!canSubmit} onSelect={onSubmit}>
+        <DropdownMenuItem
+          disabled={!canSubmit}
+          onSelect={onSubmit}
+          aria-keyshortcuts={modifierShortcutAria}
+        >
           <Icon
             name={queue ? "ListEnd" : "CornerDownRight"}
             className={cn("size-4", queue && "-scale-x-100")}
           />
           {MODIFIER_LABELS[modifierKind ?? "steer"]}
+          {modifierShortcutLabel ? ` (${modifierShortcutLabel})` : null}
         </DropdownMenuItem>
       ) : null}
       {contributions.map((contribution) => (

@@ -1938,6 +1938,7 @@ describe("migrate", () => {
         showKeyboardHints: false,
         steerActiveThreadOnEnter: true,
         terminalCopyOnSelect: true,
+        enterInsertsNewline: false,
         confirmThreadArchive: true,
         confirmDesktopQuit: true,
         showDiagnosticEvents: true,

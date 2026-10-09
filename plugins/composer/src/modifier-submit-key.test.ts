@@ -19,6 +19,18 @@ describe("isModifierSubmitKeyEvent", () => {
       isModifierSubmitKeyEvent({ ...base, ctrlKey: true, shiftKey: true }),
     ).toBe(false);
     expect(
+      isModifierSubmitKeyEvent(
+        { ...base, ctrlKey: true, shiftKey: true },
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      isModifierSubmitKeyEvent(
+        { ...base, metaKey: true, shiftKey: true, altKey: true },
+        true,
+      ),
+    ).toBe(false);
+    expect(
       isModifierSubmitKeyEvent({ ...base, metaKey: true, altKey: true }),
     ).toBe(false);
     expect(isModifierSubmitKeyEvent({ ...base, key: "a", ctrlKey: true })).toBe(

@@ -27,6 +27,7 @@ function renderSection(overrides?: {
       onConfirmDesktopQuitChange={vi.fn()}
       confirmThreadArchive={true}
       onConfirmThreadArchiveChange={vi.fn()}
+      enterInsertsNewline={false}
       keepHistoryAfterContextClear={false}
       onKeepHistoryAfterContextClearChange={vi.fn()}
       summarizeShellCommands={true}

@@ -764,6 +764,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "Replace the prompt box with one your plugin draws, everywhere bb shows a composer. With this, a plugin can:",
         bullets: [
           "Bring its own editor, from a plain textarea to a code editor",
+          "Read the Enter inserts a newline preference and resolved action shortcuts; choose how the editor handles those keys because the host does not intercept its DOM",
           "Search bb's @-mentions and commands, and keep bb's pills, attachments, history and voice input",
           "Place bb's model, mode and handoff controls where it wants them",
           "Keep other plugins' actions, popups and menu entries working inside it",
@@ -774,6 +775,7 @@ export const SURFACE_GROUPS: SurfaceGroup[] = [
           "experimental_useComposerRenderer",
           "ExperimentalComposerRendererApi",
           "ExperimentalComposerInput",
+          "ExperimentalComposerSubmission",
           "experimental_ComposerRoot",
           "ExperimentalComposerRootProps",
           "ExperimentalComposerEditor",

@@ -99,6 +99,14 @@ in `bb guide machines`; prefer `bb server access` for the route keys.
   install with saved settings or work keeps false): when on, Enter steers a
   running thread and Command+Enter queues a follow-up; when off, those are
   reversed. Shift+Enter inserts a newline.
+- `enterInsertsNewline` (default false; Settings → Keyboard): when on, Enter
+  and Shift+Enter insert a newline in native composers. Command+Enter (Ctrl+Enter
+  on Windows and Linux) still runs the primary submit action, and its shifted
+  variant runs the alternate submit action when assigned. With an alternate
+  assigned, that shifted chord takes precedence over app commands bound to it
+  in a focused native composer. Composer menus and typeahead take precedence;
+  plugin-owned editors are unchanged. Set it with
+  `bb settings general enterInsertsNewline <true|false>`.
 - Git changes above the composer, the Commit button (off by default) and the
   pull request above the composer are plugin settings:
   `bb plugin config bb--git set showGitChanges false`,
@@ -263,6 +271,8 @@ server-side and applied live to every connected window, including desktop menu
 accelerators. Reset removes an override and returns to bb's current default;
 `disabled` explicitly unbinds a command. `Mod` means Command on macOS and
 Control on Windows/Linux. The complete default table is in docs/configuration.md.
+The Settings → Keyboard `enterInsertsNewline` preference controls Enter in
+native composers; see the general settings above for its behavior.
 
 bb settings keyboard list
 bb settings keyboard hints <true|false>

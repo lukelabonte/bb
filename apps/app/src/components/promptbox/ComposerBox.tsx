@@ -124,6 +124,7 @@ import { ComposerSearchProvider } from "./composer-search";
 import type { CommandSuggestionSource } from "@/hooks/useCommandSuggestions";
 import type { PromptMentionSource } from "@/hooks/usePromptMentions";
 import { ComposerMaxHeightContext } from "./composer-max-height";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
 import {
   modifierSubmitShortcutAria,
   modifierSubmitShortcutLabel,
@@ -177,7 +178,7 @@ export interface PromptVoiceConfig extends Omit<
 
 export interface PromptBoxSubmissionConfig extends Omit<
   ExperimentalComposerSubmission,
-  "enter" | "modifier" | "showModifierInMenu"
+  "enter" | "modifier" | "showModifierInMenu" | "enterInsertsNewline"
 > {
   onModifierSubmit?: (extras?: ComposerSubmitExtras) => void | Promise<void>;
   queuesDraft?: boolean;
@@ -220,6 +221,7 @@ const ENTER_SHORTCUT = { label: "Enter", ariaKeyshortcuts: "Enter" };
 function composerSubmission(
   submission: PromptBoxSubmissionConfig | undefined,
   onSubmit: ComposerBoxProps["onSubmit"],
+  enterInsertsNewline: boolean,
 ): ExperimentalComposerSubmission {
   const {
     onModifierSubmit,
@@ -248,20 +250,35 @@ function composerSubmission(
         } as const);
   const [enter, modifier] =
     swapSubmitActions && steer !== null ? [steer, draft] : [draft, steer];
+  const alternateSubmitShortcut = enterInsertsNewline
+    ? modifierSubmitShortcutLabel(true)
+    : modifierSubmitShortcutLabel();
+  const alternateSubmitAria = enterInsertsNewline
+    ? modifierSubmitShortcutAria(true)
+    : modifierSubmitShortcutAria();
   return {
     ...state,
-    enter: { ...enter, shortcut: ENTER_SHORTCUT },
+    enter: {
+      ...enter,
+      shortcut: enterInsertsNewline
+        ? {
+            label: modifierSubmitShortcutLabel(),
+            ariaKeyshortcuts: modifierSubmitShortcutAria(),
+          }
+        : ENTER_SHORTCUT,
+    },
     modifier:
       modifier === null
         ? null
         : {
             ...modifier,
             shortcut: {
-              label: modifierSubmitShortcutLabel(),
-              ariaKeyshortcuts: modifierSubmitShortcutAria(),
+              label: alternateSubmitShortcut,
+              ariaKeyshortcuts: alternateSubmitAria,
             },
           },
     showModifierInMenu: showModifierSubmitAction,
+    enterInsertsNewline,
   };
 }
 
@@ -443,6 +460,8 @@ function useComposerRendererHostApi({
   typeahead: TypeaheadConfig;
 } {
   const host = usePluginComposerHost();
+  const enterInsertsNewline =
+    useSystemConfig().data?.generalSettings?.enterInsertsNewline ?? false;
   const syntheticKey = useId();
   const [layout, setLayout] = useState<ComposerView["layout"]>("expanded");
   const handleLayoutChange = useCallback(
@@ -482,7 +501,11 @@ function useComposerRendererHostApi({
     }
     previousAttachmentPathsRef.current = paths;
   }, [draftAttachments]);
-  const inputSubmission = composerSubmission(submission, onSubmit);
+  const inputSubmission = composerSubmission(
+    submission,
+    onSubmit,
+    enterInsertsNewline,
+  );
   const hostState = useStableComposerHostState(
     composerHostState({
       submission: inputSubmission,
